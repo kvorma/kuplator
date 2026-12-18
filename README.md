@@ -15,3 +15,5 @@ The images, icons and fonts are not in the repo, so the pages look bare until yo
 ([how](server/README.md#images-icons-and-fonts)).
 
 Written originally by me and improved with [Claude Code](https://claude.com/claude-code). Licence: [MIT](LICENSE).
+
+[On-line demo at my site](https://demo.vode.iki.fi)

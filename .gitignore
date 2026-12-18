@@ -1,0 +1,13 @@
+.env*
+*.numbers
+keys
+.DS_Store
+images
+icons
+# sites/: only these few are in git. The env files (.env.*) are links to the author's private ops repo
+# (server/README.md, "Configuration")
+sites/*
+!sites/docker-compose.yml
+!sites/dc
+!sites/.env.example
+graphify-out

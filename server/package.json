@@ -1,0 +1,41 @@
+{
+  "name": "kuplator",
+  "version": "2.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "module": "src/index.ts",
+  "scripts": {
+    "build": "./utils/buildDate.sh; NODE_ENV=production bun build src/index.ts --outdir=build --target=bun",
+    "dev": "env -i /usr/local/bin/dotenvx run -f ../sites/.env.local -f ../sites/.env.common -- /usr/local/bin/bun --watch src/index.ts",
+    "loglevel": "pkill -USR1 -f 'bun --watch src/[i]ndex.ts'",
+    "stop": "pkill -TERM -f 'bun --watch src/[i]ndex.ts'",
+    "db:pull": "env -i /usr/local/bin/dotenvx run -f ../sites/.env.local -f ../sites/.env.common -- /usr/local/bin/bunx --bun drizzle-kit pull",
+    "check:dom": "bun utils/check-dom.ts",
+    "check:views": "bun utils/check-views.ts",
+    "sprites": "bun utils/sprites.ts",
+    "e2e": "dotenvx run -f ../sites/.env.local -f ../sites/.env.common -- playwright test",
+    "e2e:dev": "E2E_URL=https://dev.vode.iki.fi dotenvx run -f ../sites/.env.local -f ../sites/.env.common -- playwright test",
+    "e2e:dev:full": "E2E_URL=https://dev.vode.iki.fi E2E_FULL=1 dotenvx run -f ../sites/.env.local -f ../sites/.env.common -- playwright test"
+  },
+  "dependencies": {
+    "@kitajs/html": "^5.0.0-next.4",
+    "async-mutex": "^0.5.0",
+    "beercss": "^5.0.3",
+    "bowser": "^2.15.1",
+    "drizzle-orm": "^1.0.0-rc.5-ab785fc",
+    "nodemailer": "^10.6.6",
+    "remeda": "^2.62.4",
+    "ts-custom-error": "^3.3.1",
+    "ts-deepmerge": "^8.0.0",
+    "tslog": "^5.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@kitajs/html-cli": "^5.0.0-next.0",
+    "@playwright/test": "^1.65.2",
+    "@types/bun": "latest",
+    "drizzle-kit": "^1.0.0-rc.5-ab785fc",
+    "typescript": "^7.1.0-dev.20261202.1"
+  }
+}

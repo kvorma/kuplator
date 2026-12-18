@@ -1,0 +1,18 @@
+#!/bin/bash
+#
+# docker compose with the env of a VM site: ./dc in /opt/kuplator/deploy/<site> (a link here, made by
+# server/utils/deploy). The site is that folder's name, the env its conf/ (the site file is loaded first, so it
+# overrides .env.common; dotenvx finds conf/.env.keys next to them).
+#
+#   ./dc up -d server     ./dc logs -f server     ./dc --profile dev up -d mailpit
+
+# this file is src/sites/dc, also when started through the link
+deploy=$(cd "$(dirname "$(realpath "$0")")/../.." && pwd)
+site=$(basename "$deploy")
+conf=$deploy/conf
+if [ ! -f "$conf/.env.$site" ]; then
+  echo "dc: no $conf/.env.$site (run in /opt/kuplator/deploy/<site>)" >&2
+  exit 1
+fi
+exec dotenvx run -f "$conf/.env.$site" -f "$conf/.env.common" -- \
+  docker compose -f "$deploy/src/sites/docker-compose.yml" "$@"

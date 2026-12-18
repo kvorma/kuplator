@@ -1,0 +1,68 @@
+# docker-compose.yml - Kuplator
+#
+# Run through sites/dc (`./dc up -d` in /opt/kuplator/deploy/<site>): it supplies the env of the site's conf/
+# (.env.<site> and .env.common).
+
+name: $PROJ
+
+services:
+  server:
+    image: kuplator.$PROJ
+    container_name: kuplator-$PROJ
+    # only what the app reads, from the env of sites/dc
+    environment:
+      TZ: Europe/Helsinki
+      RELEASE_DIR: /kuplator
+      LOGLEVEL: ${LOGLEVEL:-3}
+      SOCKET: /kuplator/run/server.sock
+      NODE_ENV: ${NODE_ENV}
+      TITLE: ${TITLE}
+      WEB: ${WEB}
+      DEMO_USER: ${DEMO_USER:-}
+      # the SQLite file, in /kuplator/db (server/utils/build gives the folder its owner and mode)
+      DB_FILE: ${DB_FILE}
+      KUPLERO_SECRET: ${KUPLERO_SECRET}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      MAIL_FROM: ${MAIL_FROM}
+    volumes:
+      - /opt/kuplator/$PROJ:/kuplator
+    networks:
+      - kupla
+    restart: unless-stopped
+    healthcheck:
+      test: bun ./healthCheck.js
+      start_period: 30s
+      start_interval: 5s
+      interval: 300s
+      timeout: 5s
+      retries: 3
+    build:
+      context: ../server # relative to this file (dc passes it with -f)
+      args:
+        BUILD: ${BUILD:-unknown}
+
+  # Local mail catcher for development and the e2e tests: accepts all mail, delivers none.
+  # Inbox at http://localhost:8025 (and its REST API, used by server/e2e). Only with
+  # `./dc --profile dev up -d mailpit`. .env.dev: SMTP_HOST=mailpit, SMTP_PORT=1025 for the server
+  # container (localhost for a server outside Docker). e2e against the VM: server/README.md, "Against a VM site".
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    container_name: mailpit
+    profiles: [dev]
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1 # the app logs in with its SMTP_USER / SMTP_PASS: any login is fine
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1 # no TLS locally
+      MP_MAX_MESSAGES: 500
+    ports:
+      - 127.0.0.1:1025:1025
+      - 127.0.0.1:8025:8025
+    networks:
+      - kupla # the server sends to mailpit:1025
+    restart: unless-stopped
+
+networks:
+  kupla:
+    driver: bridge

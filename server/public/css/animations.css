@@ -1,0 +1,67 @@
+.shake {
+  animation: ui-shake 500ms ease-out;
+}
+
+@keyframes ui-shake {
+
+  0%,
+  22%,
+  100% {
+    transform: translateX(0);
+  }
+
+  2% {
+    transform: translateX(-7px);
+  }
+
+  4% {
+    transform: translateX(7px);
+  }
+
+  6% {
+    transform: translateX(-7px);
+  }
+
+  8% {
+    transform: translateX(7px);
+  }
+
+  10% {
+    transform: translateX(-5px);
+  }
+
+  12% {
+    transform: translateX(5px);
+  }
+
+  14% {
+    transform: translateX(-3px);
+  }
+
+  16% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes pulse {
+
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.4;
+    transform: scale(0.85);
+  }
+}
+
+.pulse {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+#wait.spinner,
+#spinner.spinner {
+  animation: pulse 1.4s ease-in-out infinite;
+}

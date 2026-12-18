@@ -1,0 +1,72 @@
+/* https: //hype4.academy/tools/glassmorphism-generator **/
+
+/* Glass look (app layer): .frosted, given to every .glass element while the blur setting is above 0 (html/page.tsx,
+   the palette, updatePalette in local.js). The backgrounds are in important.css (layer beer-fix): they must beat
+   BeerCSS's !important color helpers (.background, .surface-variant).
+   Not named .blurred: BeerCSS styles every class containing "blur" ([class*=blur]: blur and a white background). */
+
+:root {
+  --blurvalue: 15px;
+  --refraction: 0.5;
+}
+
+.frosted {
+  backdrop-filter: blur(var(--blurvalue, 1rem)) saturate(120%);
+  color: var(--on-surface);
+  /* clip, not hidden: hidden makes the element a scroll container, and then the sticky
+     thead / tfoot (BeerCSS .fixed) of a .glass table stick to the table instead of the column */
+  overflow: clip;
+}
+
+/* A light edge, and position: relative for the edge gradients below, only for the elements listed: the top bar,
+   cards and tables. The rest keep BeerCSS's position and border, which this layer would override: the app bars
+   (nav.left, nav.bottom) are sticky and no-border, a dialog is fixed. A new kind of glass element that BeerCSS
+   does not position goes in this list. */
+:is(header nav, article.card, table, .table-box).frosted {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  position: relative;
+}
+
+.frosted::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+      transparent,
+      rgba(255, 255, 255, 0.8),
+      transparent);
+}
+
+.dark .frosted::before {
+  background: linear-gradient(90deg,
+      transparent,
+      rgba(255, 255, 255, 0.3),
+      transparent);
+}
+
+.frosted::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 100%;
+  background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.8),
+      transparent,
+      rgba(255, 255, 255, 0.3));
+}
+
+.dark .frosted::after {
+  background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.3),
+      transparent,
+      rgba(255, 255, 255, 0.2));
+}
+
+.rcard[data-selected="true"]>article {
+  backdrop-filter: blur(var(--blurvalue)) saturate(120%);
+}

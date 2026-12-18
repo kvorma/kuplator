@@ -1,0 +1,8 @@
+id;skipper_id;ship_id;date;engine_hours;fuel_used;fuel_filled;route;issues;fixed_by;fixed_at;fix_note;notes;created_at;updated_at
+<def>;1001;1001;2026-08-01T09:11;4;78;80;Kotisatama - Majakkasaari;Vasemman moottorin varoitusvalo syttyy välillä tyhjäkäynnillä. Polttoainevuotoa ei enää näkynyt.;;;;Karttaplotterin päivämäärä oli väärin, korjattu. Mukana yksi täysi kannu juomavettä. Laiturissa kannattaa nostaa koneet ylös hyvissä ajoin ennen rantautumista, ja varoa ettei sivutuuli paina venettä laituria vasten.;<def>;<def>
+<def>;1002;1001;2026-08-01T21:03;3;42;43;Kalliosaari - hylky A12;;;;;Vene kulki hyvin puolen metrin aallokossa. Kaksi sukellusta, näkyvyys noin 6 m. Kansi pesty lopuksi makealla vedellä.;<def>;<def>
+<def>;1001;1001;2026-07-12T21:35;2;211;230;Saariston kärki - Kotisatama;Oikeasta moottorista tippui vähän polttoainetta, kun kone laskettiin alas. Tarkistettava letkuliitokset.;;;;Vene taas kotisatamassa. Edellisestä tankkauksesta noin 210 litraa, trip-mittari nollattu tankkauksen jälkeen.;<def>;<def>
+<def>;1001;1001;2026-07-01T14:12;2;6;;Ankkurilahti - purjevene;Moottorisuojien kiinnikkeet eivät kestä, jos niistä otetaan kiinni noustessa veneeseen.;;;;"Varustelussa vielä hiottavaa:
+ankkuriköysi lyhyt syvempään lahteen
+ensiapulaukku siirretty ohjauspulpetin alle
+happipullo tarkistettu, täysi";<def>;<def>

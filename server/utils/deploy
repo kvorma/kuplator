@@ -1,0 +1,60 @@
+#!/bin/bash
+#
+# Deploys a commit of kuplator to a VM site. Run on the laptop, anywhere in the repo:
+#
+#   server/utils/deploy <site> <ref> [full|sql]       e.g. deploy dev main sql, deploy demo main full
+#
+# 1. the app at <ref> (a commit, never the working tree: no half-finished edits reach a site) to
+#    /opt/kuplator/deploy/<site>/src, with a DEPLOYED file saying what it is
+# 2. the site's env files (sites/.env.<site>, .env.common) to .../conf. Its .env.keys is only on the VM, never sent.
+# 3. over ssh -t, build there (sudo asks for the password): the image is built on the VM (x64; the laptop is arm64)
+#    full / sql: see build. The schema of `sql` comes from the same commit as the app.
+#
+# The VM has no checkout and needs no access to the git server. server/README.md, "VM sites".
+
+set -euo pipefail
+
+host=vode.iki.fi
+usage() { echo "usage: deploy dev|demo|prod <git ref> [full|sql]" >&2; exit 1; }
+die() { echo "deploy: $*" >&2; exit 1; }
+
+site=${1:-}
+ref=${2:-}
+mode=${3:-}
+case "$site" in dev | demo | prod) ;; *) usage ;; esac
+[ -n "$ref" ] || usage
+case "$mode" in '' | full | sql) ;; *) usage ;; esac
+
+repo=$(git rev-parse --show-toplevel)
+commit=$(git -C "$repo" rev-parse --verify --quiet "$ref^{commit}") || die "no commit $ref"
+remote=/opt/kuplator/deploy/$site
+
+# images, icons and fonts are kept out of git: every git-ignored file under server/public is sent from the working
+# tree (the laptop has the master copies; unused ones and originals are in the root's images/, never sent)
+[ -e "$repo/server/public/icons/sprites.svg" ] || die "no sprites.svg: bun run sprites"
+extras=$(git -C "$repo" ls-files --others --ignored --exclude-standard server/public | grep -v '\.DS_Store$')
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+# only what a site needs: the env files go to conf/ below, the docs stay out
+git -C "$repo" archive "$commit" server sql sites/dc sites/docker-compose.yml | tar -x -C "$tmp"
+# -a keeps links (favicon.png -> kuplero_192_*.png)
+rsync -a --files-from=<(echo "$extras") "$repo/" "$tmp/"
+# the seed photos of the test data (also git-ignored), for `sql` on dev and demo (sql/sqlite/site_db.sh)
+if [ -d "$repo/images/seed-photos" ]; then
+  mkdir -p "$tmp/images"
+  rsync -a --exclude .DS_Store "$repo/images/seed-photos" "$tmp/images/"
+fi
+# build gives the first line to the image as BUILD (the startup log shows it)
+{
+  git -C "$repo" log -1 --format="%h %ad ($ref)" --date=format:'%Y-%m-%d %H:%M' "$commit"
+  echo "deployed $(date '+%Y-%m-%d %H:%M:%S') from $(hostname -s)"
+} >"$tmp/DEPLOYED"
+
+echo "deploying $(head -1 "$tmp/DEPLOYED") to $site"
+ssh "$host" "mkdir -p $remote/src $remote/conf && test -f $remote/conf/.env.keys" ||
+  die "no $remote/conf/.env.keys on $host (copy it there once, chmod 600)"
+rsync -a --delete "$tmp/" "$host:$remote/src/"
+rsync -aL "$repo/sites/.env.$site" "$repo/sites/.env.common" "$host:$remote/conf/"
+# ./build and ./dc in the site's deploy folder, for use by hand
+ssh -t "$host" "cd $remote && ln -sfn src/server/utils/build build && ln -sfn src/sites/dc dc && ./build $mode"

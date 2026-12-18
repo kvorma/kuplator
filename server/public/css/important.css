@@ -1,0 +1,29 @@
+/* Overrides of BeerCSS !important rules, and nothing else: every declaration here is !important.
+
+   Cascade layers reverse !important: a normal declaration in a later layer wins (app beats beer), but an
+   !important declaration in an EARLIER layer wins. This file's layer, beer-fix, comes before beer
+   (html/page.tsx), so its !important beats BeerCSS's !important whatever the specificity. An !important in
+   app.css would always lose to BeerCSS.
+
+   Before adding a rule here, try removing the BeerCSS helper class (.background, .x-padding, ...) from the
+   element instead. */
+
+/* glass (glass.css): the see-through background, over the .background / .surface-variant color helpers */
+
+.frosted {
+  background-color: rgba(255, 255, 255, var(--refraction, 0.5)) !important;
+}
+
+.dark .frosted {
+  background-color: rgba(0, 0, 0, var(--refraction, 0.5)) !important;
+}
+
+/* the selected tank card */
+
+.rcard[data-selected='true']>article {
+  background-color: #ffec !important;
+}
+
+.dark .rcard[data-selected='true']>article {
+  background-color: #555c !important;
+}

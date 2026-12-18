@@ -1,0 +1,22 @@
+:root {
+  --font-icon: "Material Symbols Subset";
+  --bg-kuplero: url('/public/images/kuplero_sharp_blue.png');
+  --bg-image-1x: url('/public/images/background_1x.webp');
+  --bg-image-2x: url('/public/images/background_2x.webp');
+  --bg-image-3x: url('/public/images/background_3x.webp');
+  scrollbar-width: auto;
+  scrollbar-gutter: stable;
+  /* BeerCSS override: don't dim the page behind a dialog (app.css blurs it instead) */
+  --overlay: transparent;
+}
+
+/* dim background shapes if no picture selected */
+
+:root,
+body.light {
+  --bg-shape: url('/public/images/kuplero_blur_azure.png');
+}
+
+body.dark {
+  --bg-shape: url('/public/images/kuplero_blur_dimgrey.png');
+}

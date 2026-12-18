@@ -1,0 +1,11 @@
+{
+  // Type check of the e2e tests (Playwright strips the types without checking them):
+  // node_modules/.bin/tsc --noEmit -p e2e
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    // helpers pass functions to page.evaluate(), which run in the browser
+    "lib": ["ESNext", "DOM", "DOM.Iterable"]
+  },
+  "include": [".", "../playwright.config.ts"],
+  "exclude": ["report", "results"]
+}

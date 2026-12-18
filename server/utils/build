@@ -1,0 +1,54 @@
+#!/bin/bash
+#
+# Builds a VM site from what server/utils/deploy sent to /opt/kuplator/deploy/<site>: src/ (the app at one commit)
+# and conf/ (the site's env files and .env.keys). deploy runs it over ssh; by hand: ./build in that folder (a link
+# here). The site is the folder's name. Docker compose runs through ./dc (src/sites/dc, the site's env).
+#
+# ./build: build new Docker image, server/public to /opt/kuplator/<site>/www
+# ./build full: stop server, build and restart server
+# ./build sql: recreate the SQLite database (make <site> in src/sql) and build app - DESTROYS ALL DATA
+#
+
+set -e
+
+# this file is src/server/utils/build, also when started through the link
+deploy=$(cd "$(dirname "$(realpath "$0")")/../../.." && pwd)
+site=$(basename "$deploy")
+src=$deploy/src
+dc=$src/sites/dc
+
+proj_root=/opt/kuplator
+app=www-data
+grp=vode
+install=$proj_root/$site
+
+if test ! -d $install; then
+  echo "Project directory not found: $install"
+  exit 1
+fi
+
+if [ "$1" = 'full' -o "$1" = 'sql' ]; then
+  "$dc" down server
+fi
+
+if [ "$1" = 'sql' ]; then
+  make -C "$src/sql" "$site" ENVDIR="$deploy/conf"
+fi
+
+echo "building for: $site"
+
+BUILD=$(head -1 "$src/DEPLOYED") "$dc" build server
+
+sudo rsync -av --delete "$src/server/public" $install/www
+sudo chown -R ${app}:${grp} $install/www
+mkdir -p $install/{run,backup,db}
+sudo chown ${app}:${grp} $install/{run,backup,db}
+sudo chmod -R g+w $install
+# db: new files (the server's -wal and -shm, a restored copy) get the group too, so the sql/ scripts can use them
+sudo chmod g+s $install/db
+
+if [ "$1" = 'full' -o "$1" = 'sql' ]; then
+  "$dc" up -d server
+  sleep 1
+  "$dc" logs -f server
+fi

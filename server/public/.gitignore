@@ -1,0 +1,4 @@
+images
+src
+# the icon fonts: utils/iconfont.sh downloads them from Google; utils/deploy sends them
+css/*.woff2

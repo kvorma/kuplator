@@ -1,0 +1,4 @@
+id;name;email;activated;disabled;deleted;role;pw_hash;created_at;updated_at;expires_at
+<def>;RatherLong TestName ;RatherLong.TestName@longemail.addr.ess;TRUE;FALSE;FALSE;kuplero;<e2e>;<def>;<def>;
+<def>;Test Admin;admin@tes.ti;TRUE;FALSE;FALSE;admin;<e2e>;<def>;<def>;
+<def>;Test Kuplero;kuplero@tes.ti;TRUE;FALSE;FALSE;kuplero;<e2e>;<def>;<def>;

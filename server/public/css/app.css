@@ -1,0 +1,398 @@
+/* The app's own rules, in the app layer (html/page.tsx: @layer beer-fix, beer, app). A normal rule here beats any
+   BeerCSS rule that is not !important, whatever the specificity. It can't beat BeerCSS's !important (its helper
+   classes: colors, paddings, margins, rounding ...), and an !important here would lose too: layers reverse it.
+   Against a BeerCSS !important, first remove the helper class from the element; if it must stay, put an
+   !important rule in important.css (layer beer-fix). No !important in this file. */
+
+/* Size definitions. The UI stays within device screen/window and manages scrollable items inside elements. */
+
+:root {
+  --topbar-h: 3.75rem;
+  --bottombar-h: 3rem;
+  --margins-h: 0.125rem;
+  --app-padding: 0.125rem;
+  --controls-side: calc(var(--topbar-h) + var(--margins-h) + var(--app-padding));
+  --controls-both: calc(var(--controls-side) + var(--bottombar-h))
+}
+
+/* limit main display width and have 1px padding to keep elements
+   off browser window */
+#app {
+  padding: calc(var(--app-padding) / 2);
+  max-width: 100rem;
+  max-height: 100dvh;
+  place-items: center stretch;
+}
+
+/* content height, depending if app has navbar at bottom or side (<body data-nav>, set on the server; a change
+   of device class reloads the page) */
+
+body[data-nav='bottom'] :is(#main, #column1, #column2) {
+  min-block-size: calc(100dvh - var(--controls-both));
+  max-block-size: calc(100dvh - var(--controls-both));
+}
+
+body[data-nav='side'] :is(#main, #column1, #column2) {
+  min-block-size: calc(100dvh - var(--controls-side));
+  max-block-size: calc(100dvh - var(--controls-side));
+}
+
+/* sizes for navigational elements aroud content. These will often
+   replace BeerCSS values to give content more space on mobiles */
+
+.side-appbar {
+  block-size: calc(100dvh - var(--app-padding));
+  min-inline-size: 10rem;
+}
+
+.bottom-appbar {
+  min-block-size: var(--bottombar-h);
+  max-block-size: var(--bottombar-h);
+}
+
+.topbar {
+  min-block-size: var(--topbar-h);
+  max-block-size: var(--topbar-h);
+  margin: 0 0.25rem;
+}
+
+/* BeerCSS dialogs are at least 20rem wide */
+.sidemenu {
+  inline-size: 15rem;
+  min-inline-size: 15rem;
+}
+
+/* nice transitions between pages (?)*/
+
+@view-transition {
+  navigation: auto;
+}
+
+/* cheap way of high-lighting incomplete form values */
+
+input:user-invalid {
+  border-color: var(--error);
+}
+
+/* An open dialog stays opaque (BeerCSS surface-container-high) and the page behind it is blurred, not dimmed
+   (--overlay: transparent in index.css), through the ::backdrop of the dialog (all open with showModal). Not
+   BeerCSS .small-blur: [class*=blur] also gives the element a white half-transparent background */
+dialog[open]::backdrop {
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+dialog tr:hover {
+  opacity: 0.6;
+}
+
+button[hx-get]:hover {
+  color: var(--primary);
+}
+
+label,
+option {
+  text-transform: capitalize;
+}
+
+textarea {
+  overflow-wrap: anywhere;
+}
+
+fieldset {
+  border-width: 2px;
+}
+
+/* Device class rules. <body data-dev> is the server's device class (mobile / tablet / large, from the width the
+   browser reports; the breakpoints are bp in src/htmx/config.tsx). A change of class reloads the page, so these
+   follow it without media queries of their own. What a page contains is decided on the server (ses.isMobile),
+   how it looks here. */
+
+/* <FieldSet flat>: no frame on mobile, the legend stays as a heading */
+body[data-dev='mobile'] fieldset.mobile-flat {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* <ModalForm>: as high as the dialog (beercss: 80 %; on mobile the dialog is at the top, nearly full height), so its
+   content scrolls and the buttons stay visible */
+form#modal-form {
+  max-height: calc(80dvh - 2rem);
+}
+
+body[data-dev='mobile'] form#modal-form {
+  max-height: calc(95dvh - 2rem);
+}
+
+.icon {
+  object-fit: contain;
+  margin: 0;
+}
+
+/* pad SvgIcon to same dimensions with SvgButton in cards */
+
+.rowicon {
+  padding: 0.375rem 0.5rem;
+}
+
+/* addition to beercss classes center-align etc */
+
+.between-align {
+  text-align: center;
+  justify-content: space-between;
+}
+
+.around-align {
+  text-align: center;
+  justify-content: space-around;
+}
+
+.stretch-align {
+  align-items: stretch;
+}
+
+.small-gap {
+  column-gap: 0.5rem;
+}
+
+/* give Card Rows gap */
+.cgap {
+  column-gap: 1rem;
+}
+
+/* beers stop at large 36rem */
+.extra-width {
+  min-inline-size: 36rem;
+}
+
+/* uber large icons */
+i.uber {
+  --_size: 4rem;
+}
+
+/* keep withing boundaries */
+.fit-w {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* try to use whole horizontal space */
+.max-w {
+  width: 100%;
+}
+
+/* background depends on palette radio buttons */
+body:has(#css-bg-plain:checked) {
+  background-size: cover;
+  background-image: var(--bg-shape);
+  background-blend-mode: soft-light;
+  background-position: center center;
+}
+
+body.public,
+body:has(#css-bg-default:checked) {
+  background-size: cover;
+  background-image: image-set(var(--bg-image-1x) 1x, var(--bg-image-2x) 2x, var(--bg-image-3x) 3x);
+  background-position: center bottom 25%;
+}
+
+body:has(#css-bg-url:checked) {
+  background-size: cover;
+  background-image: var(--bg-url);
+  background-position: center center;
+}
+
+/* hide element */
+
+.noshow {
+  display: none;
+}
+
+/* zero size object (eg. empty topbar slot) results dual gaps unless hidden */
+
+.empty:empty {
+  display: none;
+}
+
+/* mobile chrome numeric input box limit */
+.inputn {
+  max-width: 6rem;
+}
+
+/* wide screens have two colums side-by-side */
+
+.dualmain {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+/* keep card width at least 300 */
+
+:is(.card, .rcard, .hcard, .nocard) {
+  min-width: 300px;
+}
+
+/* Cards and table rows are filtered by a generated rule in a <style> element
+   (LiveFilter in htmx/lib/cards.tsx): it hides what does not match the selects
+   and shows .nocard when its list has no card left */
+
+.hcard {
+  display: flex;
+}
+
+.nocard {
+  display: none;
+}
+
+/* "Total: n" in the table footer: counts the rows that are shown (a hidden row does not count) */
+
+table.hrows {
+  counter-reset: hrow;
+}
+
+table.hrows .hrow {
+  counter-increment: hrow;
+}
+
+table.hrows .hrow-total::after {
+  content: 'Total: ' counter(hrow);
+}
+
+/* numbered hcards for fills. Reverse works only on Firefox,
+   chrome counts forward and Safari counts nothing */
+
+@supports (counter-reset: reversed(hcard)) {
+  @counter-style noneg {
+    system: extends decimal;
+    negative: '#';
+  }
+
+  ul.hcards {
+    counter-reset: reversed(hcard);
+  }
+
+  ul.hcards .hcard {
+    counter-increment: hcard;
+  }
+
+  ul.hcards .hcard-total::after {
+    content: 'Fill ' counter(hcard, noneg);
+  }
+}
+
+/* hide not selected cards if added to rhcard class */
+
+.rhcard:not([data-selected='true']) {
+  display: none;
+}
+
+/* photo thumbnail display */
+
+.thumbnail {
+  max-width: 64px;
+  max-height: 64px;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.mirror {
+  transform: rotateY(180deg);
+}
+
+/* glass tables: BeerCSS gives the parts of a table the table's background (inherit), which would stack the
+   half-transparent glass color once more on the rows. A sticky thead gets .glass of its own (its own blur over
+   the rows scrolling under it). The tr of table.stripes still get their color. */
+
+tbody {
+  background-color: transparent;
+}
+
+/* TableBox (html/page.tsx): the glass box of a long table. The column becomes a flex column, so the box (allowed to
+   shrink, min-block-size 0) is at most as tall as the column and scrolls the table itself. overflow: auto beats the
+   overflow: clip of .frosted (glass.css): here the box is meant to be the scroll container of the sticky thead. */
+
+section:has(> .table-box) {
+  display: flex;
+  flex-direction: column;
+}
+
+.table-box,
+.table-box.frosted {
+  min-block-size: 0;
+  overflow: auto;
+}
+
+/* more compact select for mobiles */
+@scope (.myselect) {
+  select {
+    appearance: base-select;
+    height: 2.5rem;
+    margin: 0.25rem 0.25rem 0 0.25rem;
+    min-width: 6rem;
+    max-width: 10rem;
+    overflow: hidden;
+    word-break: break-all;
+    padding: 0.5rem 1rem;
+    border-width: 1px 1px 1px;
+    border-color: var(--outline-variant);
+    border-radius: 0.5rem;
+    background-color: transparent;
+    box-shadow: var(--elevate1);
+    font: inherit;
+    color: var(--on-surface);
+    clip-path: polygon(-2% -2%, 0.75rem -2%, 0.75rem 0.5rem, calc(100% - 1rem) 0.5rem, calc(100% - 1rem) -2%, 102% -2%, 102% 102%, -2% 102%);
+  }
+
+  ::picker(select) {
+    appearance: base-select;
+    backdrop-filter: blur(2rem) brightness(120%);
+    background-color: rgb(from var(--surface) r g b / 0.8);
+    color: var(--on-surface);
+    border-radius: 1rem;
+    border: none;
+    box-shadow: var(--elevate2);
+    overflow: auto;
+    padding: 1rem;
+    gap: 1rem;
+    max-height: 60dvh;
+  }
+
+  option {
+    display: flex;
+    justify-content: flex-start;
+    border-radius: 0.5rem;
+    margin: 0.75rem 0;
+    padding-right: 1rem;
+  }
+
+  /* place label on top of the border cut */
+
+  label {
+    padding-left: 1rem;
+    margin-bottom: -1rem;
+    margin-top: -0.5rem;
+    z-index: 1;
+  }
+}
+
+/* Autofill. BeerCSS moves a field's label up when the input has a value ([placeholder]:not(:placeholder-shown),
+   beer.js gives every input the placeholder " "). An autofilled value is not exposed before the user touches the
+   page, so the label stays on top of the value. :autofill gets the same as a filled input: the small label
+   above, and the gap in the border for it (beer's [class*=round] variant: our labelled fields are small-round). */
+.field.label.border:not(.fill)>input:is(:autofill, :-webkit-autofill)+label {
+  block-size: 1rem;
+  line-height: 1rem;
+  font-size: 0.75rem;
+}
+
+.field.label.border[class*='round']:not(.fill)>input:is(:autofill, :-webkit-autofill) {
+  clip-path: polygon(-2% -2%,
+      1.25rem -2%,
+      1.25rem 0.5rem,
+      calc(100% - 2rem) 0.5rem,
+      calc(100% - 2rem) -2%,
+      102% -2%,
+      102% 102%,
+      -2% 102%);
+}

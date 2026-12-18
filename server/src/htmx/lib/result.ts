@@ -84,12 +84,11 @@ export const hxFieldErr = (field: string, code: HxErrorCode): HxErrResult => {
   return { ok: false, code, status, msg: '', headers: [hdr.fieldError(field, HxErrors[code], status)] }
 }
 
-// The common ending of a POST that changes data: run the DB writes and the cache reload,
+// The common ending of a POST that changes data: run the DB writes,
 // then answer with a message and a refresh of the page. Any error becomes an error message.
 //
 //   return hxStore('tanks', 'Record deleted', async () => {
 //     await db.update(...)
-//     await ses.user.reloadCaches()
 //   })
 
 export async function hxStore(page: string, msg: string, write: () => Promise<unknown>): Promise<HxResult> {

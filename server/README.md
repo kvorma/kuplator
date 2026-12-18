@@ -213,17 +213,17 @@ index.ts  ->  auth.getUserSession(cookie)  ->  Session (ses, ses.user)
 
 ### Data and caching
 
-The server is a single process that keeps a lot in memory:
+The server is a single process. It keeps the sessions and users in memory and reads everything else from SQLite:
 _Note Bun reports RSS: 50 / 60 MB (Mac/Linux) after startup and less after hourly job.
-This with test data and few sessions loaded in so keeping data in memory is practical_
+This with test data and few sessions loaded in_
 
 - `Auth` (`srvs/auth.ts`): logged-in sessions (cookie token -> `Session`) and one `User` per logged-in user id.
   Sessions are also saved in the `sessions` table so they survive a restart.
-- `Views` (`srvs/views.ts`, the global `views`): data shared by everybody (compressors, maintenance, logbook,
-  photos, fills log, boats).
+- `Views` (`srvs/views.ts`, the global `views`): reads the data shared by everybody (compressors, maintenance,
+  logbook, photos, fills log, boats, tank registry).
 - `User` (`srvs/user.ts`): one per user, shared by all of the user's sessions (phone and laptop see the same
-  data). It holds the member's account info, preferences, own tanks and fills, and an ongoing fill. The tanks and
-  fills are loaded when first needed (`preloadCaches()` in the tanks and fills pages and the fill form).
+  data). It holds the member's account info, preferences and an ongoing fill, and reads the member's own tanks
+  and fills.
 - `Session` (`srvs/session.ts`): one per login. It holds the device class, color scheme and UI state (`eph`:
   selected tank, compressor, ship, photos waiting to be saved). Handlers get it as `ses`, the user as `ses.user`.
   The UI state and an ongoing fill are lost on a restart. All browser tabs of one login share the session, so
@@ -231,17 +231,16 @@ This with test data and few sessions loaded in so keeping data in memory is prac
   is about comes with the request: the id in the url (`apiPost(…, id)`), the header select with `hx-include`
   (`e2e/tabs.spec.ts`).
 
-Data is **read from SQL views** and **written to the tables**. After a write the handler reloads every cache
-that shows the changed data (`views.reload(...)` and / or `ses.user.reloadCaches()`; a fill or tank save also
-reloads the shared `fillslog`, which the compressor log and the fill form's hours prefill use). Each loaded list is checked with Zod. If a check fails, the old
-data is kept and a warning is logged.
+Data is **read from SQL views** and **written to the tables**. Nothing is cached: SQLite runs in the server's own
+process and `bun:sqlite` is synchronous, so `views.<key>.list`, `views.<key>.byId()`, `ses.user.tankList` etc.
+(`srvs/view.ts`) are queries that a component can run in the middle of rendering, and they always see the latest
+write. On the laptop, with six years of test data, a list takes 0.02-1.5 ms. Two things keep it that way: read a list once per
+page, and don't look rows up one by one inside a list (join the column into the SQL view instead).
 
-The cached lists and rows (`views.<key>.list`, `views.<key>.byId()`, `ses.user.tankList`, ...) are the cache itself, shared by all
-sessions, so they are typed `readonly`: sort with `.toSorted()` or work on a copy. `User.info` and `User.prefs` are
-replaced as a whole, never changed in place.
+The rows of each read are checked with Zod. If the check fails, the read throws: the error is logged and the user
+gets an error snackbar. `User.info` and `User.prefs` are in memory and are replaced as a whole, never changed in place.
 
-`Bun.cron` runs `hourly()` (`src/main.ts`), which deletes expired users and email links, expires sessions and
-refreshes the caches (also the message of the day, `motds`).
+`Bun.cron` runs `hourly()` (`src/main.ts`), which deletes expired users and email links and expires sessions.
 
 Message of the day (`srvs/motd.ts`): rows of the `motd` table, read through `motd_view` (not yet expired). The
 `audience` is a role: `staff` (staff and admin), `kuplero` (all members) or `demo`. Each audience sends its newest
@@ -445,7 +444,7 @@ server/
                      settings (user, staff, admin). In each: ops.tsx (op table and POST functions),
                      index.tsx (the page), modals.tsx (forms and popups), cards.tsx (cards and lists)
       public/        login, signup, password reset, about
-    srvs/            Auth, Views (shared caches), User, Motd, email
+    srvs/            Auth, Views (shared data), User, Motd, email
     lib/             logger, error handling and utilities
 sql/                 database schema (sqlite/), seed data and setup scripts
 sites/               docker-compose.yml and dc for the VM sites; the env files (links, not in git)

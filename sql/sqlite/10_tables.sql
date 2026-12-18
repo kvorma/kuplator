@@ -114,6 +114,12 @@ CREATE TABLE fills
   ended_at INTEGER DEFAULT (CAST(unixepoch('subsec') * 1000 AS INTEGER))
 ) STRICT;
 
+-- The app reads the views at each request: the newest fills (fillslog_view), a user's fills (fills_view) and the
+-- latest fill of a tank (registry_view)
+CREATE INDEX fills_started_idx ON fills (started_at);
+CREATE INDEX fills_user_idx ON fills (user_id, started_at);
+CREATE INDEX fills_tank_idx ON fills (tank_id, started_at, id);
+
 -- Ship's log: skippers, routes, fuel, issues and their fixes
 
 CREATE TABLE logbook

@@ -51,9 +51,7 @@ export const startUp = async () => {
   auth = new Auth()
   await auth.loadSessions()
   views = new Views()
-  await views.reload()
   motds = new Motd()
-  await motds.reload()
 
   // Send signals to the server process only (`bun run loglevel` / `bun run stop`, or kill <pid>), not
   // with `pkill bun`: `bun run dev` is a second bun process, the parent of the server. It has no
@@ -104,8 +102,6 @@ const step = async (name: string, fn: () => Promise<unknown>) => {
 
 export const hourly = async () => {
   await step('delete expired users', () => views.deleteExpired())
-  await step('refresh caches', () => views.reload())
-  await step('refresh motds', () => motds.reload())
   await step('expire sessions', () => auth.expireTokens())
   await step('session cleanup', () => auth.hourly())
   logStats()

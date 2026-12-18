@@ -6,7 +6,7 @@
 //   2. a .notNull() column that is NULL in some row of the data
 //
 // SQLite does not tell whether a view column can be NULL, so the .notNull() flags are written by hand, and a wrong
-// one makes the Zod check of a cache load fail: the list stops updating (srvs/cache.ts). 2 only finds what the data
+// one makes the Zod check of every read of the view fail (srvs/view.ts). 2 only finds what the data
 // shows: a column from the optional side of a LEFT JOIN can be NULL even when no row here is.
 
 import { Database } from 'bun:sqlite'

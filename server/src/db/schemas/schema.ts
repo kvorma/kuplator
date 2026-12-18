@@ -7,11 +7,11 @@
 //   enums had, so the guards and types (db/validation.ts, db/types.ts) take them from one place
 // - JSON: TEXT, read and written as objects
 // - views: `.existing()`, their SQL is only in sql/sqlite/30_views.sql. The database has no NOT NULL flags for
-//   view columns: .notNull() here is written by hand, and a wrong one makes the cache load of that view fail
-//   (srvs/cache.ts). A column from the optional side of a LEFT JOIN can always be NULL.
+//   view columns: .notNull() here is written by hand, and a wrong one makes every read of that view fail
+//   (srvs/view.ts). A column from the optional side of a LEFT JOIN can always be NULL.
 
 import { sql } from 'drizzle-orm'
-import { integer, sqliteTable, sqliteView, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { index, integer, sqliteTable, sqliteView, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 import type { BackgroundInDb, MiscInDb, ModesInDb } from '@/db/types'
 import type { UserAgent } from '@/types'
 
@@ -122,7 +122,11 @@ export const fills = sqliteTable('fills', {
   notes: text(),
   startedAt: time('started_at').default(now).notNull(),
   endedAt: time('ended_at').default(now),
-})
+}, (table) => [
+  index('fills_started_idx').on(table.startedAt),
+  index('fills_user_idx').on(table.userId, table.startedAt),
+  index('fills_tank_idx').on(table.tankId, table.startedAt, table.id),
+])
 
 export const logbook = sqliteTable('logbook', {
   id: id(),
@@ -252,6 +256,7 @@ export const fillsView = sqliteView('fills_view', {
   userId: integer('user_id').notNull(),
   tank: text().notNull(),
   tankId: integer('tank_id').notNull(),
+  volume: integer().notNull(),
   gas: text({ enum: gases.enumValues }).notNull(),
   gasmix: text(),
   pressure: integer(),

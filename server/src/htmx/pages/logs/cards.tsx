@@ -8,11 +8,16 @@ import type { Session } from '@/srvs/session'
 
 export function Logbook({ ses }: { ses: Session }) {
   const logs = views.logbook.list
+  const photos = Map.groupBy(views.photos.list, (p) => p.logId)
 
   return (
     <List>
       {logs.map((log) => (
-        <LogEntry log={log} canEdit={auth.hasPermission(ses.user, log.skipperId, 'admin')} />
+        <LogEntry
+          log={log}
+          photos={photos.get(log.id) ?? []}
+          canEdit={auth.hasPermission(ses.user, log.skipperId, 'admin')}
+        />
       ))}
     </List>
   )
@@ -20,11 +25,11 @@ export function Logbook({ ses }: { ses: Session }) {
 
 interface LogProps {
   log: LogbookView
+  photos: PhotosView[]
   canEdit: boolean
 }
 
-export function LogEntry({ log, canEdit }: LogProps) {
-  const photos = views.photosOfLog(log.id)
+export function LogEntry({ log, photos, canEdit }: LogProps) {
   return (
     <HCard tag1={log.shipId} modal={canEdit ? apiGet('logs', 'edit', log.id) : undefined}>
       <Row icon="boat">

@@ -1,7 +1,7 @@
 import { hxErr, hxFieldErr, hxOk, hxStore } from '@/htmx/lib/result'
 import type { PostProps } from '@/htmx/types'
 
-import { db, logger, views } from '@/main'
+import { db, logger } from '@/main'
 import { tanksPage } from './index'
 import { gasmixPopup, metaPopup, tanksModal } from './modals'
 import { registry } from '@/db/schemas/schema'
@@ -95,7 +95,6 @@ function deleteTank({ params, ses }: PostProps) {
   return hxStore('tanks', 'Record deleted', async () => {
     await db.update(registry).set({ deleted: true }).where(eq(registry.id, id))
     ses.eph.selectedTankId = 0
-    await Promise.all([ses.user.reloadCaches(), views.reload('fillslog')]) // the compressor log marks it deleted
   })
 }
 
@@ -136,6 +135,5 @@ function storeTank(ses: Session, id: number | undefined, values: Partial<typeof 
     } else {
       await db.insert(registry).values(registryInsertZchema.parse(values))
     }
-    await Promise.all([ses.user.reloadCaches(), views.reload('fillslog')]) // the compressor log shows tank names
   })
 }

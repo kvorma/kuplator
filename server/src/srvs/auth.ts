@@ -269,7 +269,6 @@ export class Auth {
     const seenAt = Date.now()
     const expiresAt = seenAt + Config.atokenExpiry * 1000
     const user = await this.getOrCreateUser(dbuser)
-    await user.reloadCaches()
 
     const session = new Session({ user, token, expiresAt, seenAt, deviceClass, userAgent, revoked: false })
     try {
@@ -334,7 +333,7 @@ export class Auth {
         ses.hourly()
       }
     }
-    for (const user of this.sessionUsers.values()) await user.hourly()
+    for (const user of this.sessionUsers.values()) user.hourly()
     await this.loadUserList()
   }
 

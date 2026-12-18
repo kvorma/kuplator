@@ -61,7 +61,7 @@ async function authGet(req: Bun.BunRequest, path: string, ses: Session): Promise
   // with a `note` of the answer. A message is sent once per session; it is stored as seen only when the user taps
   // it away, so a message hidden by the timer shows again in the next session. The demo user: once per session.
   if (op === 'tab') {
-    const msgs = await motds.get(ses)
+    const msgs = motds.get(ses)
     if (msgs.length) headers.push(hdr.motd(msgs))
   }
   const res = toResponse({ ...result, partial, headers })

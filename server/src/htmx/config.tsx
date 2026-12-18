@@ -17,7 +17,7 @@ export const HomePage = 'tanks' as const
 export const MobilePages = ['tanks', 'fills', 'comps', 'logs', 'stats'] as const
 export const LargeDevicePages = ['tanks', 'comps', 'logs', 'stats'] as const
 
-// rows in the fills cache of a user, and how far back the long lists go by default (prefs.modes.history,
+// most fills listed for a user, and how far back the long lists go by default (prefs.modes.history,
 // the "1 year / All" switch of the palette): fewer elements to send and render
 
 export const ListItemsMax = 1000

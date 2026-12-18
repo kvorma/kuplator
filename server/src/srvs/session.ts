@@ -1,6 +1,6 @@
 // Session object - every login (browser) has its own instance, which holds the per session state
 // and is passed to the handlers. Session.user points to the User object, which is shared by all
-// sessions of the same user (N:1): account info, preferences, caches and an ongoing fill.
+// sessions of the same user (N:1): account info, preferences and an ongoing fill.
 
 import { HomePage, LargeDevicePages, MobilePages } from '@/htmx/config'
 import { toDeviceClass } from '@/htmx/types'

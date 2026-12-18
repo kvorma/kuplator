@@ -8,10 +8,8 @@ import { FillsTable } from './table'
 import { SelectId } from '@/htmx/lib/inputs'
 import { FillButton, TimerButton } from '@/htmx/lib/controls'
 
-export async function fillsPage(props: GetProps): Promise<HxResult> {
+export function fillsPage(props: GetProps): HxResult {
   const { ses } = props
-
-  await ses.user.preloadCaches()
 
   const names = [MyTanks, ...ses.user.tankNames]
   const selected = ses.eph.selectedTankId

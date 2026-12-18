@@ -3,7 +3,7 @@ import { photos } from '@/db/schemas/schema'
 import { hxErr, hxOk } from '@/htmx/lib/result'
 import type { PostProps } from '@/htmx/types'
 import { getError } from '@/lib/error'
-import { logger, db, views } from '@/main'
+import { logger, db } from '@/main'
 import type { Session } from '@/srvs/session'
 import type { PhotoSave } from '@/srvs/types'
 
@@ -25,10 +25,7 @@ export async function storePhotos(ses: Session, logId: number) {
       void getError(err)
     }
   }
-  if (entries.length > 0) {
-    await db.insert(photos).values(entries)
-    await views.reload('photos')
-  }
+  if (entries.length > 0) await db.insert(photos).values(entries)
 }
 
 export async function deletePhotos(names: string[]) {

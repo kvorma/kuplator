@@ -40,9 +40,8 @@ export const fillsOps = {
 // The browser checks the required fields and the number ranges; the server checks what the browser cannot
 // know (an own fill, an own tank, an existing compressor). The Zod parse in hxStore reports anything else.
 
-async function saveFill({ form, ses }: PostProps) {
+function saveFill({ form, ses }: PostProps) {
   logger.debug('saveFill:', Object.fromEntries(form.entries()))
-  await ses.user.preloadCaches() // see fillsModal
   const id = toInt(form.get('id'))
   const tankId = toInt(form.get('tankid')) // any tank: own, rental, another member's or the guest tank
   if (id && !ses.user.getFillById(id)) return hxErr('id')
@@ -92,7 +91,5 @@ async function saveFill({ form, ses }: PostProps) {
           .where(eq(compressors.id, values.compressorId))
       }
     }
-    // own fills and the registry (latest fill of the tank), the compressor log and hours
-    await Promise.all([ses.user.reloadCaches(), views.reload('fillslog', 'compressors')])
   })
 }

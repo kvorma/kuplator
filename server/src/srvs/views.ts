@@ -1,14 +1,15 @@
-// The caches shared by all users (one Cached per view, see cache.ts) and the hourly cleanup.
-// Writes go straight to the base tables, so a cache has old data until reload() is called.
-// The fills of each user are cached per user (srvs/user.ts); statistics are computed in SQL.
+// The data shared by all users, read from the SQL views (one View per view, see view.ts), and the hourly cleanup.
+// The fills of one user are read in srvs/user.ts; statistics are computed in SQL.
 
-import { and, eq, lt } from 'drizzle-orm'
+import { and, eq, gt, lt, max } from 'drizzle-orm'
 import {
   compressorsView,
+  fills,
   fillslogView,
   fleet,
   kupleros,
   logbookView,
+  maintenance,
   maintenanceView,
   photosView,
   registryView,
@@ -25,37 +26,50 @@ import {
 } from '@/db/validation'
 import type { SelectItem } from '@/htmx/types'
 import { db, logger } from '@/main'
-import { Cached } from './cache'
+import { View } from './view'
 
-const LIMIT = 1000 // rows per shared cache
-const LIMITS: Partial<Record<CacheKey, number>> = { fillslog: 2000 } // the compressor log: about 2 years of fills
-const Caches = ['compressors', 'maintenance', 'logbook', 'photos', 'fillslog', 'fleet', 'registry'] as const
-
-export type CacheKey = (typeof Caches)[number]
+const LIMIT = 1000 // rows of a list
 
 export class Views {
-  // views.<key>.list (all rows) and views.<key>.byId(id)
-  readonly compressors = new Cached(
-    'compressors',
-    (n) => db.select().from(compressorsView).limit(n),
-    compressorViewZchema
+  // views.<key>.list (all rows) and views.<key>.byId(id), read from the db at each use
+  readonly compressors = new View(
+    compressorsView.id,
+    (w, n) => db.select().from(compressorsView).where(w).limit(n).all(),
+    compressorViewZchema,
+    LIMIT
   )
-  readonly maintenance = new Cached(
-    'maintenance',
-    (n) => db.select().from(maintenanceView).limit(n),
-    maintenanceViewZchema
+  readonly maintenance = new View(
+    maintenanceView.id,
+    (w, n) => db.select().from(maintenanceView).where(w).limit(n).all(),
+    maintenanceViewZchema,
+    LIMIT
   )
-  readonly logbook = new Cached('logbook', (n) => db.select().from(logbookView).limit(n), logbookViewZchema)
-  readonly photos = new Cached('photos', (n) => db.select().from(photosView).limit(n), photosViewZchema)
-  readonly fillslog = new Cached('fillslog', (n) => db.select().from(fillslogView).limit(n), fillslogViewZchema)
-  readonly fleet = new Cached('fleet', (n) => db.select().from(fleet).limit(n), fleetZchema)
-  readonly registry = new Cached('registry', (n) => db.select().from(registryView).limit(n), registryViewZchema)
-
-  // reload the given caches (all without arguments), e.g. after a write: views.reload('logbook')
-  async reload(...keys: CacheKey[]) {
-    const all: CacheKey[] = [...Caches]
-    await Promise.all((keys.length ? keys : all).map((k) => this[k].load(LIMITS[k] ?? LIMIT)))
-  }
+  readonly logbook = new View(
+    logbookView.id,
+    (w, n) => db.select().from(logbookView).where(w).limit(n).all(),
+    logbookViewZchema,
+    LIMIT
+  )
+  readonly photos = new View(
+    photosView.id,
+    (w, n) => db.select().from(photosView).where(w).limit(n).all(),
+    photosViewZchema,
+    LIMIT
+  )
+  // the compressor log: about 2 years of fills
+  readonly fillslog = new View(
+    fillslogView.id,
+    (w, n) => db.select().from(fillslogView).where(w).limit(n).all(),
+    fillslogViewZchema,
+    2000
+  )
+  readonly fleet = new View(fleet.id, (w, n) => db.select().from(fleet).where(w).limit(n).all(), fleetZchema, LIMIT)
+  readonly registry = new View(
+    registryView.id,
+    (w, n) => db.select().from(registryView).where(w).limit(n).all(),
+    registryViewZchema,
+    LIMIT
+  )
 
   async deleteExpired() {
     const now = new Date()
@@ -71,7 +85,7 @@ export class Views {
     logger.debug('expired from validations table:', links.length)
   }
 
-  // Derived data. Plain lists and rows: views.<key>.list / .byId(id)
+  // Derived data
 
   // names for <Select>s and radios
   get compressorNames(): SelectItem[] {
@@ -82,18 +96,27 @@ export class Views {
   }
 
   photosOfLog(logId: number) {
-    return this.photos.list.filter((p) => p.logId === logId)
+    return this.photos.where(eq(photosView.logId, logId))
   }
 
   tanksOf(ownerId: number) {
-    return this.registry.list.filter((t) => t.ownerId === ownerId)
+    return this.registry.where(eq(registryView.ownerId, ownerId))
   }
 
-  // latest known hours of a compressor: its own counter (set by hand), its newest fills and services
+  // latest known hours of a compressor: its own counter (set by hand), its newest fills and services.
+  // Only the fills of the last 2 years: the hours are typed by hand, and an old typo must not stay the highest for good
   compressorHours(id: number) {
-    let hours = this.compressors.byId(id)?.hours ?? 0
-    for (const f of this.fillslog.list) if (f.compId === id && f.compHours > hours) hours = f.compHours
-    for (const m of this.maintenance.list) if (m.compressorId === id && m.hours > hours) hours = m.hours
-    return hours
+    const since = new Date(Date.now() - 2 * 365 * 86_400_000)
+    const fill = db
+      .select({ hours: max(fills.compressorHours) })
+      .from(fills)
+      .where(and(eq(fills.compressorId, id), gt(fills.startedAt, since)))
+      .get()
+    const service = db
+      .select({ hours: max(maintenance.hours) })
+      .from(maintenance)
+      .where(eq(maintenance.compressorId, id))
+      .get()
+    return Math.max(this.compressors.byId(id)?.hours ?? 0, fill?.hours ?? 0, service?.hours ?? 0)
   }
 }

@@ -4,18 +4,14 @@
 -- always can).
 --
 -- "Now" is unixepoch() * 1000, as the timestamps are milliseconds. "The latest X per Y" (DISTINCT ON in
--- Postgres) is ROW_NUMBER() over a window, row 1.
+-- Postgres) is ROW_NUMBER() over a window, row 1, or a subquery with LIMIT 1 (registry_view).
 
 -- Tanks with their owner's name and the latest fill. Soft deleted tanks are hidden here, but they stay in
 -- fills_view / fillslog_view, as fills are the official record of compressor use (e.g. to trace tanks filled with
--- an expired filter).
+-- an expired filter). The latest fill is a subquery per tank, not a window: a window ranks all fills also when
+-- only one tank is asked for.
 
 CREATE VIEW registry_view AS
-WITH lf AS (
-     SELECT tank_id, pressure, gas, notes, started_at,
-            ROW_NUMBER() OVER (PARTITION BY tank_id ORDER BY started_at DESC, id DESC) AS n
-     FROM fills
-)
 SELECT r.id,
        k.name AS owner,
        r.owner_id,
@@ -37,7 +33,9 @@ SELECT r.id,
        r.updated_at
 FROM registry AS r
 JOIN kupleros AS k ON r.owner_id = k.id
-LEFT JOIN lf ON r.id = lf.tank_id AND lf.n = 1
+LEFT JOIN fills AS lf ON lf.id = (
+     SELECT id FROM fills WHERE tank_id = r.id ORDER BY started_at DESC, id DESC LIMIT 1
+)
 WHERE NOT r.deleted
 ORDER BY r.updated_at DESC;
 
@@ -54,6 +52,7 @@ SELECT f.id,
        f.user_id,
        r.label AS tank,
        r.id AS tank_id,
+       r.volume,
        f.gas,
        f.gasmix,
        f.pressure,
@@ -227,8 +226,7 @@ FROM kupleros
 WHERE activated AND NOT disabled AND NOT deleted;
 
 -- Messages of the day that have not expired, newest first. Also the ones whose valid_from is still ahead: the
--- server picks the newest valid one per audience when it sends (srvs/motd.ts), as the cache is reloaded only
--- hourly and after a write.
+-- server picks the newest valid one per audience when it sends (srvs/motd.ts), and staff can cancel them all.
 
 CREATE VIEW motd_view AS
 SELECT id, message, audience, created_by, valid_from, valid_until

@@ -290,7 +290,6 @@ async function setView(props: PostProps) {
 
   const page = form.get('page')
   if (page === 'fills' || (page === 'tanks' && !ses.isMobile)) {
-    await ses.user.reloadCaches()
     return hxOk(<FillsList {...props} />)
   }
   return hxOk()

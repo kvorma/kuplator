@@ -20,7 +20,6 @@
   },
   "dependencies": {
     "@kitajs/html": "^5.0.0-next.5",
-    "async-mutex": "^0.5.0",
     "beercss": "^5.0.3",
     "bowser": "^2.15.1",
     "drizzle-orm": "^1.0.0-rc.5-ab785fc",

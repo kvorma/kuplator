@@ -102,7 +102,7 @@ Each page has the same parameters: `?op=<operation>&act=<sub-action>&id=<n>`.
   `hxMsg('text', ...headers)` (snackbar message), `hxErr('code', detail?)` (error snackbar; the HTTP status comes
   from the error code), `hxFieldErr(field, 'code')` (error shown on the form field of that name, for an error the
   user can fix in one field), `hxRemoved(msg)` (the list row that sent the request deletes itself), `hxFatal('code')` (error that logs the user out) or
-  `hxStore(page, msg, write)` (run the db writes and cache reload, then refresh the page; a throw becomes
+  `hxStore(page, msg, write)` (run the db writes, then refresh the page; a throw becomes
   `hxErr('db')`). Extra headers come from `hdr.*` (`hdr.location`, `hdr.data`, `hdr.retarget`, ...). The
   dispatchers turn the result into a `Response` with `toResponse()` (`htmx/lib/response.tsx`); `hxGet` also adds
   the app bar when `op=tab`.
@@ -121,40 +121,37 @@ Each page has the same parameters: `?op=<operation>&act=<sub-action>&id=<n>`.
   `<ModalBody>` (anything else), both in `dialogs/modal.tsx`.
 - JSX components return **strings** (kitajs). Results are cast with `as string`.
 
-### State and caching (all in memory, single process)
+### State and data (single process)
 
-Expected scale: about 100 users, about 500 tanks, about 1000 fills a year, and few concurrent users. Most data is
-deliberately kept in memory for simplicity. Linear scans (`.find()` / `.filter()` over cached arrays) and full cache
-reloads after writes are fine at this size. Don't treat them as performance problems or add indexes, maps or
-pagination unless asked. Prefer simple code to optimizations.
+Expected scale: about 100 users, about 500 tanks, about 1000 fills a year, and few concurrent users. Reading whole
+lists from SQLite at each request and scanning them (`.find()` / `.filter()`) is fine at this size. Don't treat it as a
+performance problem or add caches, maps or pagination unless asked. Prefer simple code to optimizations.
 
 - `src/main.ts` exports the globals `db` (Drizzle), `auth` (`srvs/auth.ts`), `views` (`srvs/views.ts`) and `motds`
-  (`srvs/motd.ts`, message of the day), created in `startUp()`. `hourly()` runs from `Bun.cron` and expires sessions and
-  refreshes caches.
+  (`srvs/motd.ts`, message of the day), created in `startUp()`. `hourly()` runs from `Bun.cron` and expires sessions
+  and deletes expired users and email links.
 - `Auth` keeps `Map<token, Session>`, persists it to the `sessions` table and restores it on startup. It keeps one
   `User` per user id, shared by all sessions of that user, and drops it with the user's last session. It also caches
   all non-deleted users (`auth.users`, `auth.allUsers`) for admin search and name/email uniqueness checks
   (`isValidName` / `isValidEmail`).
-- Each cached view is a `Cached<Row>` (`srvs/cache.ts`): `.list`, `.byId(id)`, `.load(limit)`.
-  `Views` (`views`) holds the **shared** ones as fields (`views.compressors`, `maintenance`, `logbook`, `photos`,
+- Each SQL view is a `View<Row>` (`srvs/view.ts`): `.list`, `.byId(id)`, `.where(condition)`. **Nothing is cached**:
+  `bun:sqlite` is synchronous, so a component can read in the middle of rendering, and every read is a query that sees
+  the latest write. Read a list once per page, and don't call `.byId()` per row of a list: join the column into the
+  SQL view instead.
+  `Views` (`views`) holds the shared ones as fields (`views.compressors`, `maintenance`, `logbook`, `photos`,
   `fillslog`, `fleet`, `registry`) plus a few derived helpers (`compressorNames`, `tanksOf`, `compressorHours`).
-  `User` (`srvs/user.ts`) caches only the user's **fills**, shared by the user's sessions, so a write in one
-  session shows in the others. The user's tanks come from `views.registry` (`ses.user.tankList`, `getTankById`).
-- Data is read from SQL **views**, but writes go to the base tables. After a write, call
-  `views.reload('<key>', ...)` or `ses.user.reloadCaches()` (fills and registry). Reloads of one view queue on a
-  mutex; a queued reload is skipped only if another one started after it was requested, so a reload after a write
-  always sees that write.
-- `.list` and `.byId()` return the cached arrays and rows themselves, typed `readonly`: never change them in place
-  (`.toSorted()`, `.filter()` or a spread copy instead).
-- Every cache load is validated with Zod schemas generated from the Drizzle view definitions (`db/validation.ts`). **If
-  the parse fails, the error is only logged and the old cached data is kept**, so a SQL view that returns NULL in a
-  column Drizzle declares `.notNull()` makes that list stop updating without any visible error.
+  `User` (`srvs/user.ts`) reads the user's fills (`fillsList`, `getFillById`) and tanks (`tankList`, `getTankById`).
+- Data is read from SQL **views**, but writes go to the base tables. Nothing needs to be reloaded after a write, except
+  the user list of `Auth` (`auth.refreshUser`, `loadUserList`), which is kept in memory.
+- The rows of every read are validated with Zod schemas generated from the Drizzle view definitions
+  (`db/validation.ts`). **If the parse fails, the read throws** and the user gets an error snackbar, so a SQL view that
+  returns NULL in a column Drizzle declares `.notNull()` breaks every page that reads it.
 - Handlers get the `Session` as `ses` (`GetProps` / `PostProps`). `Session` (`srvs/session.ts`) holds the
   per-session state: token, expiry, device class and color scheme (`ses.dev`), and the UI state `ses.eph` (selected
   tank, compressor, ship, pending photos), cleared on full page reload. All tabs of one login share the session:
   `ses.eph` holds only defaults and drafts, never which record a request edits. The record id comes with the
   request (`apiPost(…, id)`), the header select's value with `hx-include` (`e2e/tabs.spec.ts`). Account info,
-  preferences, caches and `pers.filling` (an ongoing fill, shown in all sessions) are per user: `ses.user.*`. `ses.bg` is the user's
+  preferences and `pers.filling` (an ongoing fill, shown in all sessions) are per user: `ses.user.*`. `ses.bg` is the user's
   background for the session's color scheme.
 
 ### Database
@@ -167,7 +164,7 @@ pagination unless asked. Prefer simple code to optimizations.
 - Driver: `bun:sqlite` (`drizzle-orm/bun-sqlite`), one `Database` opened on `DB_FILE` in `db/connect.ts`, which
   sets `foreign_keys` and `busy_timeout` per connection; raw SQL uses it as `db.$client`. `getError`
   (`lib/error.ts`) maps the SQLite error code (`SQLiteError.code`, e.g. `SQLITE_CONSTRAINT_UNIQUE`) to an HTTP status.
-- When changing a view, keep column nullability in sync with the Drizzle `.notNull()` flags (see the cache note above),
+- When changing a view, keep column nullability in sync with the Drizzle `.notNull()` flags (see the Zod note above),
   and run `bun run check:views`.
 - `db.query.*` uses the Drizzle v1 relational API (`where: { field: value }`). Other code uses the query builder with
   `eq`/`lt`.
@@ -190,7 +187,7 @@ pagination unless asked. Prefer simple code to optimizations.
 - **Where types and constants live.** A value set keeps its list, type, guard (`isX`) and converter (`toX`) in one
   file. `src/types.ts`: app value sets with no DB enum (themes, views, tank pools, `UserAgent`); it imports nothing
   from the app. `db/types.ts`: row types, DB enum types and the JSON shapes of `userprefs`. `db/validation.ts`: all
-  Zod schemas (cache reads and insert/update writes), DB enum guards, `toString` / `toInt`; it must not import
+  Zod schemas (view reads and insert/update writes), DB enum guards, `toString` / `toInt`; it must not import
   `@/main` (`config.ts` uses it). `db/ids.ts`: special ids. `config.ts`: runtime config and secrets only.
   `srvs/types.ts`: session and user state with their `empty*` defaults. `htmx/types.ts`: handler and result types.
   `htmx/config.tsx`: UI constants. Low level code logs with `lib/logger.ts` (`@/main` re-exports `logger`).

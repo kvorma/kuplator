@@ -8,11 +8,8 @@ import { TankList } from './cards'
 import { SelectId } from '@/htmx/lib/inputs'
 import { apiGet } from '@/htmx/ctrl/urls'
 
-export async function tanksPage(props: GetProps): Promise<HxResult> {
+export function tanksPage(props: GetProps): HxResult {
   const { ses } = props
-
-  // make sure server has data in memory (restart)
-  await ses.user.preloadCaches()
 
   const ongoing = ses.fillState === 'filling'
   const names = [MyTanks, ...ses.user.tankNames]

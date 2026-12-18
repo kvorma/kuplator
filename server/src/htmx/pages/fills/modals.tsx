@@ -47,9 +47,7 @@ export function FillTank({ tankId }: { tankId: number }) {
 // Fill form. op=new gives an empty form for the tank of the fill timer, op=edit the fill in ?id=.
 // The timer keeps running until a new fill is saved (saveFill): a cancelled form can be opened again.
 
-export async function fillsModal({ params, ses }: GetProps): Promise<HxResult> {
-  // the form can be opened from any page (fill timer): after a server restart the own tanks may not be loaded yet
-  await ses.user.preloadCaches()
+export function fillsModal({ params, ses }: GetProps): HxResult {
   const op = params.get('op')
   const isNew = op === 'new'
   const id = isNew ? 0 : (toInt(params.get('id')) ?? 0)

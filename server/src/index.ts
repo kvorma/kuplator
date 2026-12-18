@@ -19,7 +19,7 @@ declare const BUILD: string
 
 const { port, socket, devMode } = Config
 
-// Db, sessions and caches are ready before the first request is accepted.
+// Db and sessions are ready before the first request is accepted.
 // The server is useless without them: stop if startup fails.
 try {
   await startUp()

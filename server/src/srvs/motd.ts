@@ -4,7 +4,7 @@ import { error, Ok, type Status } from '@/lib/error'
 import { db, logger } from '@/main'
 import type { Session } from './session'
 import { motd, motdView } from '@/db/schemas/schema'
-import { Cached } from './cache'
+import { View } from './view'
 import { eq } from 'drizzle-orm'
 
 // Message of the day. The audiences are roles: 'staff' (admin and staff), 'kuplero' (all members, staff included)
@@ -14,25 +14,25 @@ import { eq } from 'drizzle-orm'
 // The texts are plain text: the snackbar sets them with textContent (html/snackbar.tsx).
 
 export class Motd {
-  // motd_view: the rows not expired at the last reload, newest first. Validity is checked again when sending,
-  // as the cache is reloaded only hourly (main.hourly) and after a write.
-  private cache = new Cached('motd', (n) => db.select().from(motdView).limit(n), motdViewZchema)
-
-  public reload() {
-    return this.cache.load(10)
-  }
+  // motd_view: the rows that have not expired, newest first, also the ones that are not valid yet
+  private view = new View(
+    motdView.id,
+    (w, n) => db.select().from(motdView).where(w).limit(n).all(),
+    motdViewZchema,
+    100
+  )
 
   get all() {
-    return this.cache.list
+    return this.view.list
   }
 
   private current(audience: Extract<Roles, 'staff' | 'kuplero' | 'demo'>, now: number) {
-    return this.cache.list.find((m) => m.audience === audience && isBetween(now, m.validFrom, m.validUntil))
+    return this.all.find((m) => m.audience === audience && isBetween(now, m.validFrom, m.validUntil))
   }
 
   // The messages to send to this user now; they are marked sent. Only called with the page content (op=tab).
 
-  public async get(ses: Session): Promise<string[]> {
+  public get(ses: Session): string[] {
     const user = ses.user
     const now = Date.now()
     if (user.isDemo) {
@@ -66,7 +66,6 @@ export class Motd {
     } catch (err) {
       return error(err)
     }
-    await this.reload()
     return Ok()
   }
 
@@ -76,7 +75,6 @@ export class Motd {
     } catch (err) {
       return error(err)
     }
-    await this.reload()
     return Ok()
   }
 

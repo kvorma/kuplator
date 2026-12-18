@@ -62,7 +62,6 @@ function saveService({ form, ses }: PostProps) {
     } else {
       await db.insert(maintenance).values(workInsertZchema.parse(work))
     }
-    await views.reload('maintenance')
   })
 }
 
@@ -88,6 +87,5 @@ function setMeta({ form }: PostProps) {
 function updateCompressor(id: number, values: { hours?: number; meta?: string | null }) {
   return hxStore('comps', 'Updates stored', async () => {
     await db.update(compressors).set(values).where(eq(compressors.id, id))
-    await views.reload('compressors')
   })
 }

@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { merge } from 'ts-deepmerge'
 import { fillsView } from '@/db/schemas/schema'
 import { updatePreferences, updateUser } from '@/db/stores/user'
@@ -7,16 +7,16 @@ import { fillsViewZchema } from '@/db/validation'
 import type { SelectItem } from '@/htmx/types'
 import { error, Ok, type Status } from '@/lib/error'
 import { db, logger, views } from '@/main'
-import { Cached } from './cache'
+import { View } from './view'
 import type { Persistent } from './types'
 import { emptyFilling, emptyPersistent, emptyPrefs } from './types'
 import { HistoryDays, ListItemsMax } from '@/htmx/config'
 import { PrefsVersion } from '@/db/types'
 import type { DeepPartial } from '@/types'
 
-// The data of one user: account info, preferences and the user's fills (cached here, see cache.ts).
-// The user's tanks come from the shared registry cache (views.registry). Auth keeps one instance per
-// user id, shared by all sessions of that user, so a write in one session shows in the others.
+// The data of one user: account info, preferences and an ongoing fill, kept in memory. The
+// user's fills and tanks are read from the db at each use (view.ts). Auth keeps one instance per
+// user id, shared by all sessions of that user, so a change in one session shows in the others.
 // Per session state is in Session (session.ts).
 
 export class User {
@@ -25,24 +25,31 @@ export class User {
   public prefs: Readonly<UserPrefsInDb>
   // deep copy: a shallow copy would share the nested filling object between all users
   public pers: Persistent = structuredClone(emptyPersistent)
-  private readonly fills: Cached<FillsView>
+  private readonly fills: View<FillsView>
 
   constructor(login: KupleroAll, prefs: UserPrefsInDb) {
     this.info = { ...login }
     this.prefs = structuredClone(prefs)
     const id = login.id
-    this.fills = new Cached(
-      `fills of ${id}`,
-      (n) => db.select().from(fillsView).where(eq(fillsView.userId, id)).limit(n),
-      fillsViewZchema
+    // own fills only, also in byId()
+    this.fills = new View(
+      fillsView.id,
+      (w, n) =>
+        db
+          .select()
+          .from(fillsView)
+          .where(and(eq(fillsView.userId, id), w))
+          .limit(n)
+          .all(),
+      fillsViewZchema,
+      ListItemsMax
     )
   }
 
   // cleanup routine called from Bun.cron (Auth.hourly), once per user
   // - reset filling status after 1+ hour
-  // - reload the fills (the shared caches are reloaded by main.hourly)
 
-  async hourly() {
+  hourly() {
     const f = this.pers.filling
     if (f.state !== 'idle' && f.start < Date.now() - 3600_000) {
       logger.info('clearing pending filling status for user', this.name)
@@ -51,8 +58,6 @@ export class User {
     // demo user: its settings are not stored (setPreferences), and all demo sessions share them, so they go back
     // to the defaults every hour. May surprise a visitor who is online at that moment.
     if (this.isDemo) this.prefs = { ...structuredClone(emptyPrefs), userId: this.id, version: PrefsVersion }
-
-    await this.fills.load(ListItemsMax)
   }
 
   // user id, name, email, privileges, preferences
@@ -118,20 +123,6 @@ export class User {
     return Ok()
   }
 
-  // reload after a write: the user's fills and the shared registry (own tanks, latest fills of tanks).
-  // in-memory updates would be complex as updates are on the tables and selects through a view
-
-  public async reloadCaches() {
-    await Promise.all([this.fills.load(ListItemsMax), views.reload('registry')])
-  }
-
-  // This just makes sure the fills are loaded after a server restart. In GET path only
-  // the page handler can await for caches to fill, rendering is sync
-
-  public async preloadCaches() {
-    if (!this.fills.loaded) await this.fills.load(ListItemsMax)
-  }
-
   // the rows of a list (newest first) that fall in the history the user shows (prefs.modes.history):
   // the last HistoryDays days, or all. For the long lists: fills, maintenance cards, compressor log
 
@@ -143,7 +134,7 @@ export class User {
 
   // helpers to access data:
   // *Names - list of names+id for selects / radios
-  // *List - full data (the cache itself, readonly: see cache.ts)
+  // *List - full data
 
   public getTankById(id: number) {
     const tank = views.registry.byId(id)
@@ -158,7 +149,7 @@ export class User {
   public getFillById(id: number) {
     return this.fills.byId(id)
   }
-  // the fills shown (recent()); getFillById finds any cached fill
+  // the fills shown (recent()); getFillById finds any own fill
   public get fillsList() {
     return this.recent(this.fills.list, (f) => f.startedAt)
   }

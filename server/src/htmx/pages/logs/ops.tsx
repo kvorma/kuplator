@@ -84,7 +84,6 @@ async function saveLog({ form, params, ses }: PostProps) {
       const res = await db.insert(logbook).values(logsInsertZchema.parse(values)).returning({ newId: logbook.id })
       if (res[0]?.newId) await storePhotos(ses, res[0].newId)
     }
-    await views.reload('logbook')
   })
   ses.eph.photos = [] // pending photos are dropped also when the save failed
   return result
@@ -108,7 +107,6 @@ function setFixed({ form, params, ses }: PostProps) {
   logger.debug('setFixed:', id, values)
   return hxStore('logs', 'Updates stored', async () => {
     await db.update(logbook).set(logsUpdateZchema.parse(values)).where(eq(logbook.id, id))
-    await views.reload('logbook')
   })
 }
 
@@ -126,6 +124,5 @@ function deleteLog({ params, ses }: PostProps) {
     await db.delete(logbook).where(eq(logbook.id, id))
     //fk_photos_logbook" FOREIGN KEY (log_id) REFERENCES logbook(id) ON DELETE CASCADE
     await deletePhotos(photos)
-    await views.reload('logbook')
   })
 }

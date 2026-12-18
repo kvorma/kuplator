@@ -84,7 +84,6 @@ export function CompLogRow({ fill, services, ses }: RowProps) {
   while (services[0] && services[0].time.getTime() >= fill.time.getTime()) {
     const srv = services.shift() as MaintenanceView
     const srvName = ServiceNames[srv.type] ?? 'unknown service'
-    const compName = views.compressors.byId(srv.compressorId)?.label ?? 'unknown'
     row1 += (
       <tr class="hrow min" data-tag2={srv.compressorId}>
         <td>
@@ -99,7 +98,7 @@ export function CompLogRow({ fill, services, ses }: RowProps) {
         <td></td>
         <td></td>
         <td>
-          <b>{e`${compName}`}</b>
+          <b>{e`${srv.label}`}</b>
         </td>
         <td>
           <b>{srv.hours}</b>

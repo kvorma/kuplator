@@ -4,7 +4,6 @@ import { apiGet } from '@/htmx/ctrl/urls'
 import { HCard, List, LiveFilter, NoCard, Row } from '@/htmx/lib/cards'
 import { SvgButton } from '@/htmx/lib/svgicons'
 import type { GetProps } from '@/htmx/types'
-import { views } from '@/main'
 import { REMOVED } from '@/db/ids'
 import { e, f, fmtDate, tankName } from '@/lib/utils'
 
@@ -19,7 +18,7 @@ export function FillsCards({ ses }: GetProps) {
           No fills
         </NoCard>
         {fills.map((t) => (
-          <Fill fill={t} vol={views.registry.byId(t.tankId)?.volume} />
+          <Fill fill={t} />
         ))}
       </List>
     </Column>
@@ -30,14 +29,14 @@ export function FillsCards({ ses }: GetProps) {
 // placeholder or a deleted tank, which saveFill rejects. The table uses the same rule.
 export const fillEditable = (fill: FillsView) => fill.tankId !== REMOVED && !fill.tankDeleted
 
-export function Fill({ fill, vol }: { fill: FillsView; vol?: number }) {
+export function Fill({ fill }: { fill: FillsView }) {
   const modal = fillEditable(fill) ? apiGet('fills', 'edit', fill.id) : undefined
   return (
     <HCard tag1={fill.tankId} modal={modal}>
       <Row icon="calendar">
         <b>{fmtDate(fill.startedAt)}</b>
       </Row>
-      <Row icon={vol && vol > 12 ? 'doubles' : 'single'}>
+      <Row icon={fill.volume > 12 ? 'doubles' : 'single'}>
         <b>{tankName(fill.tank, fill.tankDeleted)}</b>
         {fill.pressure} bar, {fill.gas}
       </Row>

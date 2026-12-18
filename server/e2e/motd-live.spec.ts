@@ -68,7 +68,7 @@ test('motd: a staff message shows once per session until tapped away, and never 
     const m = await newSession(browser, users.kuplero)
     expect(m.trigger).not.toContain(id)
   } finally {
-    // through the app, so its cache drops the message too
+    // cancelled through the app, as staff would do it
     expect(await postFromPage(a.page, `/htmx/auth/staff?op=delmotd&id=${row.id}`)).toBe(200)
   }
 })

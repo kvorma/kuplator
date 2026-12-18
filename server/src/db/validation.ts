@@ -31,7 +31,7 @@ import { createEnumConverter, createEnumGuard } from '@/types'
 // Validation of what goes to and comes from the db. This file imports nothing that needs the app running
 // (no @/main), so config.ts can use it.
 
-// Reads: every cache load and stats query is parsed with these (srvs/cache.ts, pages/stats/)
+// Reads: the rows of every view and stats query are parsed with these (srvs/view.ts, pages/stats/)
 
 export const compressorViewZchema = z.array(createSelectSchema(compressorsView))
 export const fillslogViewZchema = z.array(createSelectSchema(fillslogView))

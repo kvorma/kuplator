@@ -14,4 +14,4 @@ It runs on [Bun](https://bun.sh) and SQLite, with [@kitajs/html](https://github.
 The images, icons and fonts are not in the repo, so the pages look bare until you add your own
 ([how](server/README.md#images-icons-and-fonts)).
 
-Written largely with [Claude Code](https://claude.com/claude-code). Licence: [MIT](LICENSE).
+Written originally by me and improved with [Claude Code](https://claude.com/claude-code). Licence: [MIT](LICENSE).

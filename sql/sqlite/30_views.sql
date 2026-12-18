@@ -1,4 +1,4 @@
--- Views, SQLite version (replaces sql/steps/50_create_views of the Postgres design, tag postgres-final). The app
+-- Views. The app
 -- reads through these and writes to the tables. The Drizzle views in server/src/db/schemas/schema.ts must match:
 -- same columns, and .notNull() only on columns that can't be NULL (a column from the optional side of a LEFT JOIN
 -- always can).

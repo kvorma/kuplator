@@ -1,5 +1,4 @@
--- Special rows and club assets, SQLite version (replaces sql/steps/70_add_special and 80_club_assets of the
--- Postgres design, tag postgres-final). In every database, prod included.
+-- Special rows and club assets. In every database, prod included.
 --
 -- id 0           reserved in the app for "new"
 -- id 1           catch-all / default owner

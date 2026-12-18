@@ -1,5 +1,4 @@
--- Kuplator tables, SQLite version (replaces sql/steps/25_enums and 30_create_tables of the Postgres design,
--- tag postgres-final). Run the files of this folder in order on an empty database file.
+-- Kuplator tables. Run the files of this folder in order on an empty database file.
 --
 -- Conventions:
 --  - STRICT tables: a value that can't be converted losslessly to the column's type (text in an INTEGER column) is

@@ -159,8 +159,7 @@ pagination unless asked. Prefer simple code to optimizations.
 
 ### Database
 
-- SQLite since 2026-12-17 (the report and the plan: `SQLITE.md` in the private notes; the Postgres design is the tag
-  `postgres-final`). No roles or grants: the app is the only user of the file.
+- SQLite since 2026-12-17 (the report and the plan: `SQLITE.md` in the private notes). No roles or grants: the app is the only user of the file.
 - Drizzle schema: `src/db/schemas/schema.ts` (`sqlite-core`, written by hand to match `sql/sqlite/`) and
   `relations.ts`. It is **excluded from oxfmt**. The views are declared `.existing()`: their SQL is only in
   `sql/sqlite/30_views.sql`. Timestamps are integer milliseconds read as `Date`, booleans 0/1, enums text with a
@@ -245,7 +244,11 @@ dialogs, server events and every `hx-on` / `hx-live` listener. Keep its tables c
 ### Documentation
 
 - Claude keeps the docs current in the same change as the code, and removes entries that have become obsolete.
-- Only the code docs are public (this file, `server/README.md`, `AJAX-FLOW.md`, `DOM-FLOW.md`). Plans, reviews,
+- The repo is public on GitHub (kvorma/kuplator) since 2026-12-18, when it started again from one commit: a push of
+  `main` publishes at once. The earlier history, with the Postgres design (tag `postgres-final`), is in
+  `~/dev/my/kuplator-history.git`, only on the laptop. **Never push it or fetch from it here**: it has private data.
+- Only the code docs are public (this file, the root's `README.md`, which is the short front page, `server/README.md`,
+  `AJAX-FLOW.md`, `DOM-FLOW.md`). Plans, reviews,
   notes and TODOs are private, in `~/dev/my/vm/notes/kuplator/`: the planning docs (`SQLITE.md`, `STATE-PLAN.md`,
   `DIALOGS-AND-STATE.md`) and `archive/` (naming conventions and how they came about, `NAMING.md`; earlier
   reviews, proposals, notes and TODOs; `sql-old/`; history only: don't update it). Never add such docs here.

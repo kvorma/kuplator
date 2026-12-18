@@ -6,8 +6,7 @@
 //    few ship's log entries. --csv-only stops here: a small dataset. The test users get the password
 //    E2E_PW of the env ('<e2e>' in the CSV) and the demo user DEMO_PW, hashed here: no password or hash is kept in
 //    git. Without its variable a user can't log in with a password.
-// 2. Fake data, realistic looking but not real (replaces sql/steps/95_generate_fake_data of the Postgres design,
-//    tag postgres-final):
+// 2. Fake data, realistic looking but not real:
 //
 //   300 members   Finnish names, a few staff members, guests, pending signups and disabled accounts.
 //                 Some names are long (up to 30 characters) to show how the layout copes.

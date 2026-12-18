@@ -1,5 +1,4 @@
--- Triggers, SQLite version (replaces sql/steps/40_create_triggers of the Postgres design, tag postgres-final).
--- There is no history table in this version, and no NOTIFY.
+-- Triggers
 --
 -- SQLite triggers are plain SQL, so a trigger can't work on "the whole row" as the plpgsql ones did: each one
 -- names its table's columns. A new column in kupleros must be added to keep_kupleros_placeholders below.

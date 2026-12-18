@@ -19,23 +19,23 @@
     "e2e:dev:full": "E2E_URL=https://dev.vode.iki.fi E2E_FULL=1 dotenvx run -f ../sites/.env.local -f ../sites/.env.common -- playwright test"
   },
   "dependencies": {
-    "@kitajs/html": "^5.0.0-next.4",
+    "@kitajs/html": "^5.0.0-next.5",
     "async-mutex": "^0.5.0",
     "beercss": "^5.0.3",
     "bowser": "^2.15.1",
     "drizzle-orm": "^1.0.0-rc.5-ab785fc",
-    "nodemailer": "^10.6.6",
+    "nodemailer": "^10.6.7",
     "remeda": "^2.62.4",
     "ts-custom-error": "^3.3.1",
     "ts-deepmerge": "^8.0.0",
-    "tslog": "^5.5.0",
+    "tslog": "^5.5.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@kitajs/html-cli": "^5.0.0-next.0",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.1",
     "@types/bun": "latest",
     "drizzle-kit": "^1.0.0-rc.5-ab785fc",
-    "typescript": "^7.1.0-dev.20261202.1"
+    "typescript": "^7.1.2"
   }
 }
